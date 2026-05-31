@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>古文単語スピードクエスト - 大冒険の幕開け -</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Serif+JP:wght@900&family=Outfit:wght@800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #fdfbf7;
+            --card-bg: #ffffff;
+            --primary: #e74c3c; /* 朱色 */
+            --secondary: #2c3e50; /* 漆黒 */
+            --accent: #f1c40f; /* 金色 */
+        }
+
+        * { box-sizing: border-box; user-select: none; }
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#e6dfd3 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Noto Serif JP', serif;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; overflow: hidden;
+        }
+
+        /* --- スタート画面 --- */
+        #start-screen {
+            position: fixed; inset: 0;
+            background-color: var(--bg-color);
+            z-index: 100; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; gap: 30px;
+        }
+        .game-title {
+            font-family: 'Dela Gothic One', sans-serif;
+            font-size: 75px; color: var(--secondary); text-align: center;
+            line-height: 1.3; text-shadow: 4px 4px 0px var(--accent);
+            letter-spacing: 2px;
+        }
+        .start-btn {
+            font-family: 'Dela Gothic One', sans-serif;
+            font-size: 38px; padding: 22px 65px;
+            background-color: var(--primary); color: white;
+            border: 6px solid var(--secondary); border-radius: 50px;
+            cursor: pointer; box-shadow: 0 10px 0px var(--secondary);
+            transition: all 0.1s ease;
+            letter-spacing: 1px;
+        }
+        .start-btn:active {
+            transform: translateY(6px); box-shadow: 0 4px 0px var(--secondary);
+        }
+        .start-hint { font-size: 20px; color: #555; font-weight: bold; }
+
+        /* --- メインゲーム画面 --- */
+        #game-container {
+            width: 1100px; height: 650px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            position: relative; opacity: 0; transition: opacity 0.5s;
+        }
+
+        /* 上部UI */
+        .top-ui { display: flex; justify-content: space-between; align-items: center; }
+        .progress-container { width: 55%; background: #e6dfd3; height: 24px; border-radius: 12px; border: 3px solid var(--secondary); overflow: hidden; }
+        .progress-bar { width: 0%; height: 100%; background: var(--primary); transition: width 0.3s ease; }
+        .combo-box {
+            font-family: 'Outfit', sans-serif; font-size: 42px; color: var(--primary);
+            font-weight: 900; text-shadow: 2px 2px 0px var(--secondary);
+            animation: pulse 0.35s infinite alternate;
+        }
+
+        /* メインカード */
+        .card-stage {
+            flex-grow: 1; margin: 30px 0; display: flex; justify-content: center; align-items: center;
+            perspective: 1000px;
+        }
+        .flash-card {
+            width: 100%; height: 100%; background: var(--card-bg);
+            border: 8px solid var(--secondary); border-radius: 30px;
+            box-shadow: 0 15px 0px #cbd1d6, 0 15px 25px rgba(0,0,0,0.06);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            position: relative; transform-style: preserve-3d; transition: transform 0.12s ease-in-out;
+        }
+        .card-flip { transform: scale(0.94) rotateX(12deg); }
+
+        /* カードの中身 */
+        .word-type {
+            position: absolute; top: 30px; left: 40px;
+            background: var(--secondary); color: white;
+            font-size: 22px; padding: 6px 20px; border-radius: 10px; font-weight: 900;
+            letter-spacing: 2px; box-shadow: 3px 3px 0 var(--accent);
+        }
+        .main-text {
+            font-size: 115px; font-weight: 900; color: var(--secondary);
+            text-align: center; letter-spacing: 2px;
+        }
+        .main-text.answer { color: var(--primary); font-size: 95px; }
+        
+        .hint-text {
+            position: absolute; bottom: 35px; font-size: 26px; color: #333;
+            background: #fdfbf7; padding: 12px 30px; border-radius: 15px;
+            border: 2px dashed #ccc; width: 85%; text-align: center; line-height: 1.4;
+        }
+
+        /* 下部UI */
+        .bottom-ui { text-align: center; font-size: 22px; color: var(--secondary); font-weight: bold; letter-spacing: 1px; }
+
+        /* リザルト */
+        #result-screen {
+            position: absolute; inset: 0; background: var(--card-bg); display: none;
+            flex-direction: column; justify-content: center; align-items: center; gap: 30px;
+            border-radius: 22px; z-index: 10;
+        }
+        .clear-title { font-family: 'Dela Gothic One', sans-serif; font-size: 85px; color: var(--accent); text-shadow: 5px 5px 0 var(--secondary); }
+
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <div class="game-title">古文単語<br>スピードクエスト ⚔️</div>
+        <button class="start-btn" onclick="startGame()">QUEST START</button>
+        <div class="start-hint">🎺 華やかなオープニングマーチが流れます！</div>
+    </div>
+
+    <div id="game-container" onclick="nextStep()">
+        <div class="top-ui">
+            <div style="font-size: 26px; font-weight: 900; color: var(--secondary); font-family: 'Outfit', sans-serif;" id="counter-text">QUEST: 1 / 9</div>
+            <div class="progress-container"><div class="progress-bar" id="p-bar"></div></div>
+            <div class="combo-box" id="combo-text">0 COMBO</div>
+        </div>
+
+        <div class="card-stage">
+            <div class="flash-card" id="card">
+                <div class="word-type" id="w-type">【古文】</div>
+                <div class="main-text" id="m-text">めでたし</div>
+                <div class="hint-text" id="h-text">全員で声を合わせて読もう！</div>
+                
+                <div id="result-screen">
+                    <div class="clear-title">👑 QUEST CLEAR!!</div>
+                    <div style="font-size: 34px; font-weight: 900; color: var(--secondary); margin-bottom: 10px;">古文の世界へ向かう準備は整った！</div>
+                    <button class="start-btn" style="font-size: 24px;" onclick="resetGame(event)">もう一度冒険に出る</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-ui">⚔️ 画面クリック、または【スペースキー】で爆速コマンド入力！</div>
+    </div>
+
+    <script>
+        const wordData = [
+            { q: "めでたし", a: "素晴らしく", h: "「お祝い」じゃない！心から褒め称えたいレベル！" },
+            { q: "やはら", a: "そっと", h: "「やわらかに」のイメージ。足音を立てずに静かに。" },
+            { q: "など", a: "どうして", h: "現代語の「〜など（等）」じゃない！「何で」のなど！" },
+            { q: "かう", a: "このように", h: "「かう＝こう（これ）」「さう＝そう（それ）」のセット！" },
+            { q: "泣かせたまふ", a: "お泣きになる", h: "最高敬語（せ＋たまふ）。身分の高い特別な人への敬意。" },
+            { q: "おぼえさせたまふか", a: "お思いになっているのか", h: "「おぼゆ（思われる）」に最高敬語がついて尊敬の意味に！" },
+            { q: "うつろふ", a: "散っていく", h: "現代語の「移ろう」だけど、花に使われたら「散る」！" },
+            { q: "わびし", a: "つらい", h: "「寂しい」の親戚だけど、思い通りにいかなくてつらい！" },
+            { q: "うたてし", a: "嫌だ・困ったこと", h: "状況がどんどん悪くなって「あぁ、嫌だ！困った！」" }
+        ];
+
+        let currentIndex = 0;
+        let isAnswerPhase = false;
+        let combo = 0;
+        
+        let audioCtx = null;
+        let bgmInterval = null;
+        let currentStep = 0;
+
+        // オーケストラ用・輝かしいCメジャー（長調）の音階
+        const TONES = {
+            'C3': 130.81, 'E3': 164.81, 'G3': 196.00, 'C4': 261.63, 'D4': 293.66, 
+            'E4': 329.63, 'F4': 349.23, 'G4': 392.00, 'A4': 440.00, 'B4': 493.88,
+            'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'G5': 783.99
+        };
+
+        // 32ステップの壮大な大冒険王道テーマ（Cメジャー・ドラクエ風進行）
+        const melodySeq = [
+            'C4', 'E4', 'G4', 'C5', 'G4', null, 'C5', null,
+            'D5', null, 'B4', null, 'G4', null, 'B4', 'D5',
+            'E5', 'C5', 'G4', 'E4', 'F4', 'G4', 'A4', 'B4',
+            'C5', null, 'G4', null, 'C5', null, null, null
+        ];
+        // 力強い金管低音風の伴奏
+        const bassSeq = [
+            'C3', null, 'C3', null, 'E3', null, 'E3', null,
+            'G3', null, 'G3', null, 'G3', null, 'G3', null,
+            'A3', null, 'A3', null, 'F3', null, 'F3', null,
+            'C3', null, 'G3', null, 'C3', null, null, null
+        ];
+
+        // 汎用発音ヘルパー（音色、音量、長さを指定）
+        function createTone(freq, type, volume, startTime, duration = 0.22) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, startTime);
+            gain.gain.setValueAtTime(volume, startTime);
+            gain.gain.linearRampToValueAtTime(0, startTime + duration);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(startTime); osc.stop(startTime + duration);
+        }
+
+        // 行進曲風のスネアドラム（ホワイトノイズによるドラムロール）
+        function playSnare(startTime) {
+            const bufferSize = audioCtx.sampleRate * 0.04;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+            
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1500, startTime);
+            
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.012, startTime); // 授業の邪魔にならない薄い音量
+            gain.gain.linearRampToValueAtTime(0, startTime + 0.04);
+            
+            noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+            noise.start(startTime); noise.stop(startTime + 0.04);
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+
+            if (type === 'click_q') { // 問い：光の剣でシャキーン！
+                createTone(261.63, 'triangle', 0.2, now, 0.08);
+                createTone(880.00, 'sine', 0.15, now, 0.08);
+            } else if (type === 'click_a') { // 答え：レベルアップ・ファンファーレ
+                [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+                    createTone(f, 'sine', 0.1, now + i * 0.04, 0.15);
+                });
+            } else if (type === 'clear') { // クエスト完全クリア
+                const fanFare = [523.25, 523.25, 523.25, 523.25, 698.46, 880.00, 1046.50, 1318.51];
+                const times = [0, 0.08, 0.16, 0.24, 0.36, 0.48, 0.60, 0.75];
+                fanFare.forEach((f, i) => {
+                    createTone(f, 'triangle', 0.15, now + times[i], 0.4);
+                });
+            }
+        }
+
+        // BGM演奏ループ（190msごとに軽快に進行）
+        function playBgmStep() {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const step = currentStep % melodySeq.length;
+
+            // メロディ（金管風の厚みを出すため、主音＋1オクターブ上で重ねる）
+            const melNote = melodySeq[step];
+            if (melNote && TONES[melNote]) {
+                createTone(TONES[melNote], 'triangle', 0.022, now, 0.22); // 主音
+                createTone(TONES[melNote] * 2, 'sine', 0.012, now, 0.22); // 1オクターブ上（輝き）
+            }
+
+            // ベース（伴奏）
+            const bassNote = bassSeq[step];
+            if (bassNote && TONES[bassNote]) {
+                createTone(TONES[bassNote], 'sine', 0.04, now, 0.25);
+            }
+
+            // 行進曲風スネア（2ステップに1回、軽快に刻む）
+            if (step % 2 === 0) {
+                playSnare(now);
+                playSnare(now + 0.06); // タタッ というダブル打ち
+            }
+
+            currentStep++;
+        }
+
+        function startGame() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            document.getElementById('start-screen').style.display = 'none';
+            const container = document.getElementById('game-container');
+            container.style.opacity = '1';
+            
+            // 疾走感のあるテンポ（BPM 160相当）
+            bgmInterval = setInterval(playBgmStep, 190);
+            updateCard();
+        }
+
+        function nextStep() {
+            const card = document.getElementById('card');
+            card.classList.add('card-flip');
+            setTimeout(() => card.classList.remove('card-flip'), 100);
+
+            if (!isAnswerPhase) {
+                isAnswerPhase = true;
+                combo++;
+                playSound('click_a');
+                updateCard();
+            } else {
+                isAnswerPhase = false;
+                currentIndex++;
+                if (currentIndex >= wordData.length) {
+                    clearInterval(bgmInterval);
+                    document.getElementById('result-screen').style.display = 'flex';
+                    playSound('clear');
+                } else {
+                    playSound('click_q');
+                    updateCard();
+                }
+            }
+        }
+
+        function updateCard() {
+            if (currentIndex >= wordData.length) return;
+            const data = wordData[currentIndex];
+            const mText = document.getElementById('m-text');
+            const wType = document.getElementById('w-type');
+            const hText = document.getElementById('h-text');
+            
+            document.getElementById('counter-text').innerText = `QUEST: ${currentIndex + 1} / ${wordData.length}`;
+            document.getElementById('p-bar').style.width = `${((currentIndex) / wordData.length) * 100}%`;
+            document.getElementById('combo-text').innerText = `${combo} COMBO`;
+
+            if (!isAnswerPhase) {
+                wType.innerText = "【古文】";
+                wType.style.background = "var(--secondary)";
+                mText.innerText = data.q;
+                mText.classList.remove('answer');
+                hText.innerText = "せーの！で声に出して読もう！";
+            } else {
+                wType.innerText = "【現代語訳】";
+                wType.style.background = "var(--primary)";
+                mText.innerText = data.a;
+                mText.classList.add('answer');
+                hText.innerText = `💡 ${data.h}`;
+                document.getElementById('p-bar').style.width = `${((currentIndex + 1) / wordData.length) * 100}%`;
+            }
+        }
+
+        function resetGame(event) {
+            event.stopPropagation();
+            currentIndex = 0;
+            isAnswerPhase = false;
+            combo = 0;
+            currentStep = 0;
+            document.getElementById('result-screen').style.display = 'none';
+            startGame();
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (document.getElementById('start-screen').style.display !== 'none') {
+                    startGame();
+                } else {
+                    nextStep();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
